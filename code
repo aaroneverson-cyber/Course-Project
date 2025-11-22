@@ -1,0 +1,78 @@
+import pandas as pd
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+from scipy import stats
+
+df = pd.read_csv("Adsorption_efficiency_versus_PFAS_concentration.csv")
+x = df["log Kow"]
+y = df["Removal_rate"]
+
+#Data Description
+fig,ax = plt.subplots()
+ax.hist(x, bins=10, density=True)
+ax.set_xlabel("Octanol-Water Partition Coefficient")
+ax.set_ylabel("Removal Rate")
+
+print(
+f"""
+Mean of OW coeff: {np.mean(x):.3f}
+Median of OW coeff: {np.median(x)}
+Standard Deviation of OW coeff: {np.std(x):.3f}"""
+
+f"""
+
+Mean of Removal Rate: {np.mean(y):.3f}
+Median of Removal Rate: {np.median(y)}
+Standard Deviation of Removal Rate: {np.std(y):.3f}
+"""
+)
+
+#Correlation
+PearsonTest = stats.pearsonr(x,y)
+print("Pearson Test:")
+print("r =",PearsonTest.statistic) 
+print("p =",PearsonTest.pvalue)
+SpearmanTest = stats.spearmanr(x,y)
+print("\nSpearman Test:")
+print("r =",SpearmanTest.statistic) 
+print("p =",SpearmanTest.pvalue)
+LR = stats.linregress(x, y)
+print("\nLinear Regression:")
+print("y = ", str(np.round(LR.slope, decimals = 4))+"x +", str(np.round(LR.intercept, decimals=4)))
+
+fig,ax = plt.subplots()
+ax.scatter(x,y)
+ax.set_xlabel("Octanol-Water Partition Coefficient")
+ax.set_ylabel("Removal Rate")
+
+plt.plot(x, 1.5878*x+90.6257)
+
+#Dimensionality Reduction
+sc = StandardScaler()
+data = df.iloc[:,5:13]
+dataScaled = sc.fit_transform(data)
+pca = PCA(n_components=8)
+principalComponents = pca.fit_transform(dataScaled)
+principalDf = pd.DataFrame(data=principalComponents)
+print(principalDf)
+
+fig,ax = plt.subplots()
+ax.scatter(principalDf.iloc[0:134,0:1], principalDf.iloc[0:134,0:1], color="red")
+ax.scatter(principalDf.iloc[134:286,0:1], principalDf.iloc[134:286,0:1], color="blue")
+ax.scatter(principalDf.iloc[286:402,0:1], principalDf.iloc[286:402,0:1], color="green")
+ax.scatter(principalDf.iloc[402:534,0:1], principalDf.iloc[402:534,0:1], color="black")
+
+ax.set_xlabel("PC1 (42%)")
+ax.set_ylabel("PC2 (15%)")
+ax.set_title("PCA of PFAS molecular descriptors")
+
+print(pca.explained_variance_ratio_)
+
+fig,ax = plt.subplots()
+ax.bar([1,2,3,4,5,6,7,8],[0.41988801, 0.15167364, 0.12656123, 0.10659235, 0.09950283, 0.08814606,
+ 0.00612793, 0.00150796])
+ax.set_xlabel("Components")
+ax.set_ylabel("Principal Component Weights")
